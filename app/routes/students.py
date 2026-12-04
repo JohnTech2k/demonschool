@@ -6,6 +6,12 @@ from app.models import StudentCreate, StudentResponse
 router = APIRouter(prefix="/students", tags=["Students"])
 
 
+def format_student(row) -> StudentResponse:
+    data = dict(row)
+    data["created_at"] = str(data["created_at"])
+    return StudentResponse(**data)
+
+
 @router.post(
     "",
     response_model=StudentResponse,
@@ -19,15 +25,23 @@ def register_student(student: StudentCreate) -> StudentResponse:
             INSERT INTO students (name, class_name, parent_email)
             VALUES (?, ?, ?)
             """,
-            (student.name.strip(), student.class_name.strip(), str(student.parent_email)),
+            (
+                student.name.strip(),
+                student.class_name.strip(),
+                str(student.parent_email),
+            ),
         )
         conn.commit()
+
         row = conn.execute(
-            "SELECT id, name, class_name, parent_email, created_at FROM students WHERE id = ?",
+            """
+            SELECT id, name, class_name, parent_email, created_at
+            FROM students WHERE id = ?
+            """,
             (cursor.lastrowid,),
         ).fetchone()
 
-    return StudentResponse(**dict(row))
+    return format_student(row)
 
 
 @router.get(
@@ -61,4 +75,4 @@ def list_students(
                 """
             ).fetchall()
 
-    return [StudentResponse(**dict(row)) for row in rows]
+    return [format_student(row) for row in rows]
