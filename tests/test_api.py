@@ -3,6 +3,7 @@ from contextlib import contextmanager
 from datetime import datetime
 from unittest.mock import patch
 
+import pymysql
 from fastapi import HTTPException
 
 from app.auth import require_api_key
@@ -168,6 +169,23 @@ class DemonSchoolTests(unittest.TestCase):
             )
             self.assertEqual(general.mode, "mock")
             self.assertEqual(general.recipients_count, 1)
+
+    def test_mysql_error_handling(self) -> None:
+        @contextmanager
+        def _failing_db():
+            raise pymysql.MySQLError("Simulated MySQL failure")
+            yield
+
+        with patch("app.routes.notifications.get_db", _failing_db):
+            with self.assertRaises(HTTPException) as ctx:
+                send_general_announcement(
+                    GeneralAnnouncement(
+                        title="Notice",
+                        message="Test announcement.",
+                    )
+                )
+            self.assertEqual(ctx.exception.status_code, 500)
+            self.assertEqual(ctx.exception.detail, "Database error occurred.")
 
 
 if __name__ == "__main__":

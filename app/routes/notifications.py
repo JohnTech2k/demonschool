@@ -1,4 +1,4 @@
-import sqlite3
+import pymysql
 
 from fastapi import APIRouter, Depends, HTTPException, status
 
@@ -30,7 +30,7 @@ def _get_parent_emails(class_name: str | None = None) -> list[str]:
                 ).fetchall()
             else:
                 rows = conn.execute("SELECT DISTINCT parent_email FROM students").fetchall()
-    except sqlite3.Error as exc:
+    except pymysql.MySQLError as exc:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Database error occurred.",
