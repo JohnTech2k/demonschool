@@ -1,9 +1,14 @@
-from fastapi import APIRouter, Query, status
+from fastapi import APIRouter, Depends, Query, status
 
+from app.auth import require_api_key
 from app.database import get_db
 from app.models import StudentCreate, StudentResponse
 
-router = APIRouter(prefix="/students", tags=["Students"])
+router = APIRouter(
+    prefix="/students",
+    tags=["Students"],
+    dependencies=[Depends(require_api_key)],
+)
 
 
 def format_student(row) -> StudentResponse:
@@ -52,6 +57,7 @@ def register_student(student: StudentCreate) -> StudentResponse:
 def list_students(
     class_name: str | None = Query(
         default=None,
+        max_length=50,
         description="Optional class name to filter students.",
     ),
 ) -> list[StudentResponse]:

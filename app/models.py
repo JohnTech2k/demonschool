@@ -2,9 +2,9 @@ from pydantic import BaseModel, EmailStr, Field
 
 
 class StudentCreate(BaseModel):
-    name: str = Field(..., min_length=1, examples=["Alice Smith"])
-    class_name: str = Field(..., min_length=1, examples=["Grade 5"])
-    parent_email: EmailStr = Field(..., examples=["parent@example.com"])
+    name: str = Field(..., min_length=1, max_length=100, examples=["Alice Smith"])
+    class_name: str = Field(..., min_length=1, max_length=50, examples=["Grade 5"])
+    parent_email: EmailStr = Field(..., max_length=254, examples=["parent@example.com"])
 
 
 class StudentResponse(BaseModel):
@@ -16,40 +16,45 @@ class StudentResponse(BaseModel):
 
 
 class HolidayAnnouncement(BaseModel):
-    title: str = Field(..., min_length=1, examples=["Winter Break"])
-    holiday_date: str = Field(..., min_length=1, examples=["2026-12-25"])
+    title: str = Field(..., min_length=1, max_length=150, examples=["Winter Break"])
+    holiday_date: str = Field(..., min_length=1, max_length=30, examples=["2026-12-25"])
     message: str = Field(
         ...,
         min_length=1,
+        max_length=2000,
         examples=["School will be closed for Winter Break. Classes resume Jan 5."],
     )
     class_name: str | None = Field(
         default=None,
+        max_length=50,
         description="Optional class filter. Leave empty to notify all parents.",
         examples=["Grade 5"],
     )
 
 
 class HomeworkNotification(BaseModel):
-    subject: str = Field(..., min_length=1, examples=["Mathematics"])
-    class_name: str = Field(..., min_length=1, examples=["Grade 5"])
-    due_date: str = Field(..., min_length=1, examples=["2026-12-08"])
+    subject: str = Field(..., min_length=1, max_length=100, examples=["Mathematics"])
+    class_name: str = Field(..., min_length=1, max_length=50, examples=["Grade 5"])
+    due_date: str = Field(..., min_length=1, max_length=30, examples=["2026-12-08"])
     details: str = Field(
         ...,
         min_length=1,
+        max_length=2000,
         examples=["Complete exercises 1 to 10 on page 42."],
     )
 
 
 class GeneralAnnouncement(BaseModel):
-    title: str = Field(..., min_length=1, examples=["Parent-Teacher Meeting"])
+    title: str = Field(..., min_length=1, max_length=150, examples=["Parent-Teacher Meeting"])
     message: str = Field(
         ...,
         min_length=1,
+        max_length=2000,
         examples=["Parent-teacher meetings will be held this Friday at 3:00 PM."],
     )
     class_name: str | None = Field(
         default=None,
+        max_length=50,
         description="Optional class filter. Leave empty to notify all parents.",
         examples=["Grade 5"],
     )
@@ -58,5 +63,4 @@ class GeneralAnnouncement(BaseModel):
 class NotificationResult(BaseModel):
     mode: str
     recipients_count: int
-    recipients: list[str]
     subject: str

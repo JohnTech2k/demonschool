@@ -7,27 +7,42 @@ _PLACEHOLDER_VALUES = {
     "smtp.example.com",
     "your-email@example.com",
     "your-app-password",
+    "your-secret-api-key",
 }
 
 
 class Settings:
     """Application settings loaded from environment variables."""
 
-    EMAIL_MODE = os.getenv("EMAIL_MODE", "mock").strip().lower()
+    APP_ENV: str = os.getenv("APP_ENV", "development").strip().lower()
+    API_KEY: str = os.getenv("API_KEY", "").strip()
 
-    SMTP_HOST = os.getenv("SMTP_HOST", "smtp.gmail.com").strip()
-    SMTP_PORT = int(os.getenv("SMTP_PORT", "587"))
-    SMTP_USER = os.getenv("SMTP_USER", "").strip()
-    SMTP_PASSWORD = os.getenv("SMTP_PASSWORD", "").strip()
-    SMTP_FROM = os.getenv("SMTP_FROM", "noreply@demonschool.local").strip()
+    EMAIL_MODE: str = os.getenv("EMAIL_MODE", "mock").strip().lower()
+    SMTP_HOST: str = os.getenv("SMTP_HOST", "smtp.gmail.com").strip()
+    SMTP_PORT: int = int(os.getenv("SMTP_PORT", "587"))
+    SMTP_USER: str = os.getenv("SMTP_USER", "").strip()
+    SMTP_PASSWORD: str = os.getenv("SMTP_PASSWORD", "").strip()
+    SMTP_FROM: str = os.getenv("SMTP_FROM", "noreply@demonschool.local").strip()
 
-    DB_HOST = os.getenv("DB_HOST", "localhost").strip()
-    DB_PORT = int(os.getenv("DB_PORT", "3306"))
-    DB_NAME = os.getenv("DB_NAME", "demon_school").strip()
-    DB_USER = os.getenv("DB_USER", "john").strip()
-    DB_PASSWORD = os.getenv("DB_PASSWORD", "")
+    DB_HOST: str = os.getenv("DB_HOST", "localhost").strip()
+    DB_PORT: int = int(os.getenv("DB_PORT", "3306"))
+    DB_NAME: str = os.getenv("DB_NAME", "demon_school").strip()
+    DB_USER: str = os.getenv("DB_USER", "john").strip()
+    DB_PASSWORD: str = os.getenv("DB_PASSWORD", "")
 
     def validate(self) -> None:
+        """Validate environment, API key, email mode, MySQL, and SMTP settings."""
+        if self.APP_ENV not in {"development", "production"}:
+            raise ValueError(
+                f"Invalid APP_ENV '{self.APP_ENV}'. Must be 'development' or 'production'."
+            )
+
+        if self.APP_ENV == "production" and (
+            not self.API_KEY or self.API_KEY in _PLACEHOLDER_VALUES
+        ):
+            raise ValueError(
+                "A strong non-placeholder API_KEY is required when APP_ENV=production."
+            )
         if self.EMAIL_MODE not in {"mock", "smtp"}:
             raise ValueError("EMAIL_MODE must be 'mock' or 'smtp'.")
 

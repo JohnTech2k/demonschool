@@ -1,5 +1,8 @@
-from fastapi import APIRouter, HTTPException, status
+import sqlite3
 
+from fastapi import APIRouter, Depends, HTTPException, status
+
+from app.auth import require_api_key
 from app.database import get_db
 from app.email_service import send_email
 from app.models import (
@@ -9,19 +12,29 @@ from app.models import (
     NotificationResult,
 )
 
-router = APIRouter(prefix="/notifications", tags=["Notifications"])
+router = APIRouter(
+    prefix="/notifications",
+    tags=["Notifications"],
+    dependencies=[Depends(require_api_key)],
+)
 
 
 def _get_parent_emails(class_name: str | None = None) -> list[str]:
     """Fetch unique parent email addresses, optionally filtered by class."""
-    with get_db() as conn:
-        if class_name:
-            rows = conn.execute(
-                "SELECT DISTINCT parent_email FROM students WHERE class_name = ?",
-                (class_name.strip(),),
-            ).fetchall()
-        else:
-            rows = conn.execute("SELECT DISTINCT parent_email FROM students").fetchall()
+    try:
+        with get_db() as conn:
+            if class_name:
+                rows = conn.execute(
+                    "SELECT DISTINCT parent_email FROM students WHERE class_name = ?",
+                    (class_name.strip(),),
+                ).fetchall()
+            else:
+                rows = conn.execute("SELECT DISTINCT parent_email FROM students").fetchall()
+    except sqlite3.Error as exc:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Database error occurred.",
+        ) from exc
 
     emails = [row["parent_email"] for row in rows]
     if not emails:
@@ -53,7 +66,6 @@ def send_holiday_announcement(payload: HolidayAnnouncement) -> NotificationResul
     return NotificationResult(
         mode=mode,
         recipients_count=len(recipients),
-        recipients=recipients,
         subject=subject,
     )
 
@@ -78,7 +90,6 @@ def send_homework_notification(payload: HomeworkNotification) -> NotificationRes
     return NotificationResult(
         mode=mode,
         recipients_count=len(recipients),
-        recipients=recipients,
         subject=subject,
     )
 
@@ -100,6 +111,5 @@ def send_general_announcement(payload: GeneralAnnouncement) -> NotificationResul
     return NotificationResult(
         mode=mode,
         recipients_count=len(recipients),
-        recipients=recipients,
         subject=subject,
     )
